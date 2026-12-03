@@ -1,0 +1,243 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delhi Smog Atlas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:Inter,system-ui,Segoe UI,sans-serif;color:#f1f1f1;background:#050505;overflow-x:hidden}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.33;z-index:0;animation:fl 18s ease-in-out infinite alternate}
+.b1{width:480px;height:480px;background:#3f3f46;top:-120px;left:-100px}.b2{width:420px;height:420px;background:#d4d4d8;bottom:-100px;right:-80px;animation-delay:-6s}.b3{width:360px;height:360px;background:#52525b;top:40%;left:45%;animation-delay:-11s}
+@keyframes fl{to{transform:translate(80px,60px) scale(1.2)}}
+main{position:relative;z-index:1;max-width:1250px;margin:auto;padding:20px;display:grid;gap:18px}
+.glass{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04));backdrop-filter:blur(20px) saturate(190%);-webkit-backdrop-filter:blur(20px) saturate(190%);border:1px solid rgba(255,255,255,.2);border-radius:28px;box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -10px 24px rgba(255,255,255,.04),0 25px 60px rgba(0,0,0,.45);padding:20px;overflow:hidden;transition:transform .25s}
+.glass::before{content:"";position:absolute;inset:0;background:radial-gradient(600px circle at var(--mx,30%) var(--my,0%),rgba(255,255,255,.17),transparent 40%);pointer-events:none}
+.glass:hover{transform:translateY(-3px)}
+.nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 22px}.nav b{font-size:20px}.nav span{opacity:.7;font-size:13px}
+.badge{margin-left:auto;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700}
+.hero{margin-top:36vh;display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:center}
+.big{font-size:84px;font-weight:800;line-height:1;transition:color .4s}.lab{font-size:13px;opacity:.7;text-transform:uppercase;letter-spacing:.1em}
+.chip{display:inline-block;padding:5px 14px;border-radius:99px;font-weight:700;font-size:14px;margin:8px 0}
+input[type=range]{width:100%;accent-color:#f5f5f5}button,.yb{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:99px;padding:8px 16px;cursor:pointer;font-weight:600}
+button:hover,.yb.on{background:rgba(255,255,255,.35)}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.kpi .v{font-size:36px;font-weight:800}.kpi .s{font-size:12px;opacity:.65}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.wide{grid-column:1/-1}h3{margin-bottom:10px;font-size:16px}
+canvas.ch{max-height:320px}.ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:800;background:conic-gradient(#f4f4f5 var(--p,0%),rgba(255,255,255,.1) 0)}
+.ring i{width:118px;height:118px;border-radius:50%;background:#0a0a0a;display:grid;place-items:center;font-style:normal}
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}small{opacity:.65;line-height:1.5;display:block}
+@media(max-width:850px){.hero,.sim,.grid,.kpis{grid-template-columns:1fr}.big{font-size:60px}}
+.nav a{color:#d4d4d8;text-decoration:none;font-size:13px;padding:4px 10px;border-radius:99px}.nav a:hover{background:rgba(255,255,255,.14)}
+html{scroll-behavior:smooth}.cw{position:relative;height:300px}
+.rv{opacity:0}.rv.show{opacity:1;animation:up .7s backwards}@keyframes up{from{opacity:0;transform:translateY(26px)}}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.in{background:rgba(255,255,255,.07);border-radius:18px;padding:14px}.in b{display:block;font-size:26px;margin-bottom:4px}.in span{font-size:12.5px;opacity:.75;line-height:1.4}
+.cal{overflow-x:auto}.cr{display:grid;grid-template-columns:44px repeat(61,minmax(9px,1fr));gap:2px;align-items:center;font-size:11px;margin-bottom:3px}.cc{height:16px;border-radius:4px;cursor:pointer;transition:transform .15s}.cc:hover{transform:scale(1.7);position:relative;z-index:2}
+ul.l{padding-left:18px;line-height:1.75;font-size:14px;opacity:.9}
+.nav b{white-space:nowrap}
+#haze{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 110%,var(--hz,#f4f4f5),transparent 65%);opacity:var(--ho,.1);transition:opacity 1.2s;animation:hz 10s ease-in-out infinite alternate}@keyframes hz{to{transform:scale(1.15) translateY(-20px)}}
+#glow{position:fixed;left:0;top:0;width:360px;height:360px;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 65%)}
+.gw{max-width:330px}.gw svg{width:100%;display:block}.gw .big{text-align:center;margin-top:-30px;font-size:68px}
+.cmpw{display:flex;gap:14px;align-items:center;margin-top:12px}.cmpw svg{width:84px;flex:none}
+.sp{width:100%;height:30px;margin-top:8px}
+.ticker{padding:10px 0;overflow:hidden;white-space:nowrap;font-size:13px;letter-spacing:.06em;font-weight:600;border-radius:99px}#tk{display:flex;width:max-content;animation:tk 45s linear infinite}#tk span{padding-right:40px}@keyframes tk{to{transform:translateX(-50%)}}
+.fl{animation:fl 1.2s linear infinite}@keyframes fl{to{stroke-dashoffset:-20}}.pd{animation:pd 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pd{50%{transform:scale(1.8);opacity:.5}}
+.lbr{display:grid;grid-template-columns:128px 1fr 40px;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;cursor:pointer;font-size:13px}.lbr:hover{background:rgba(255,255,255,.08)}.lbr i{display:block;height:8px;width:0;border-radius:6px;animation:gw 1s forwards}@keyframes gw{to{width:var(--w)}}
+body.cin main>section:not(.hero),body.cin main>header,body.cin main>footer,body.cin .ticker{display:none}body.cin .hero{margin-top:62vh}
+.sc{transform:perspective(1000px) translateY(var(--sy,0px)) rotateX(var(--sr,0deg)) skewY(var(--sk,0deg)) scale(var(--ss,1));opacity:var(--so,1);transform-origin:50% 100%;will-change:transform,opacity}
+.glass.sc{transition:box-shadow .3s,border-color .3s}.glass.sc:hover{transform:perspective(1000px) translateY(calc(var(--sy,0px) - 4px)) rotateX(var(--sr,0deg)) skewY(var(--sk,0deg)) scale(var(--ss,1))}
+.sc h3 span{display:inline-block;opacity:0;transform:translateY(60%) rotate(8deg);transition:transform .7s cubic-bezier(.2,1.4,.4,1) calc(var(--w)*70ms),opacity .5s calc(var(--w)*70ms)}.sc.pp h3 span{opacity:1;transform:none}
+.band{overflow:hidden;white-space:nowrap;line-height:1.02;font-size:clamp(44px,9vw,118px);font-weight:900;letter-spacing:-.03em;-webkit-text-stroke:1.5px rgba(255,255,255,.35);color:transparent;user-select:none;margin:30px 0}.band span{display:inline-block;will-change:transform}
+#dots{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:14px}#dots a{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3);transition:.3s;position:relative}#dots a.on{background:#f5f5f5;box-shadow:0 0 14px #f5f5f5;transform:scale(1.6)}#dots a:hover::after{content:attr(data-l);position:absolute;right:20px;top:-4px;white-space:nowrap;font-size:12px;background:rgba(0,0,0,.65);padding:3px 9px;border-radius:8px}
+body.cin .band,body.cin #dots{display:none}
+@media(max-width:700px){#dots{display:none}}
+@media(prefers-reduced-motion:reduce){.sc{transform:none!important;opacity:1!important}}
+html.inv{filter:invert(1) hue-rotate(180deg)}
+#ld{position:fixed;inset:0;z-index:999;background:#000;display:grid;place-content:center;text-align:center;clip-path:inset(0);transition:clip-path 1.1s cubic-bezier(.7,0,.2,1)}#ld.go{clip-path:inset(0 0 100% 0)}
+.ldn{font-size:min(30vw,220px);font-weight:900;line-height:1;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:2px #fff}.ldn span{font-size:.3em}.ldt{letter-spacing:.5em;font-size:12px;opacity:.7;margin:10px 0 22px;color:#fff}.ldb{width:260px;height:2px;background:#222;margin:auto}.ldb i{display:block;height:100%;width:0;background:#fff}
+#wp{position:fixed;inset:0;z-index:900;pointer-events:none;background:#000;clip-path:circle(0 at 50% 50%)}
+.grain{position:fixed;inset:-50%;z-index:2;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");animation:gr .6s steps(6) infinite}@keyframes gr{to{transform:translate(-5%,4%)}}
+.smk b{position:fixed;z-index:0;width:60vw;height:60vw;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.07),transparent 65%);filter:blur(40px);pointer-events:none;animation:sm 22s ease-in-out infinite alternate}.smk b:nth-child(1){left:-15vw;top:5vh}.smk b:nth-child(2){right:-20vw;top:40vh;animation-delay:-8s}.smk b:nth-child(3){left:20vw;bottom:-30vh;animation-delay:-14s}@keyframes sm{to{transform:translate(18vw,-10vh) scale(1.3)}}
+#cur{position:fixed;left:0;top:0;z-index:998;pointer-events:none;mix-blend-mode:difference}#cur i{display:block;width:34px;height:34px;margin:-17px 0 0 -17px;border:1.5px solid #fff;border-radius:50%;transition:width .25s,height .25s,margin .25s,background .25s}#cur.h i{width:72px;height:72px;margin:-36px 0 0 -36px;background:#fff}
+@media(hover:none){#cur{display:none}}
+.gl{animation:glx .6s}@keyframes glx{20%{text-shadow:6px 0 #ff3b3b,-6px 0 #fff;transform:translateX(-4px) skewX(8deg)}40%{text-shadow:-6px 0 #ff3b3b,6px 0 #fff;transform:translateX(4px)}60%{text-shadow:3px 0 #ff3b3b,-3px 0 #fff;transform:skewX(-6deg)}}
+button,.yb{transition:background .3s,transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+</style></head><body>
+<div id="ld"><div class="ldn"><b id="ldp">0</b><span>%</span></div><div class="ldt">DELHI SMOG ATLAS</div><div class="ldb"><i id="ldi"></i></div></div><div id="wp"></div><div id="cur"><i></i></div><div class="grain"></div><div class="smk"><b></b><b></b><b></b></div><canvas id="bg"></canvas><div id="haze"></div><div id="glow"></div><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<main>
+<header class="glass nav"><b>🔥 <span id="ttl">Delhi Smog Atlas</span></b><span>Stubble burning × AQI forecast &amp; attribution</span><a href="#insights">Insights</a><a href="#analysis">Analysis</a><a href="#simulator">Simulator</a><a href="#learn">Learn</a><span class="badge" id="badge"></span><button id="thm">◐ Theme</button></header>
+<div class="glass ticker"><div id="tk"></div></div>
+<section class="glass hero" id="heroS">
+ <div><div class="lab" id="date">—</div><div class="gw"><svg viewBox="0 0 200 112"><g id="gseg"></g><line id="nd" x1="100" y1="100" x2="100" y2="32" stroke="#fff" stroke-width="3.5" stroke-linecap="round" style="transform-origin:100px 100px;transition:transform 1.1s cubic-bezier(.3,1.5,.5,1)"/><circle cx="100" cy="100" r="7" fill="#fff"/></svg><div class="big" id="aqi">0</div></div><span class="chip" id="chip"></span><p id="adv" style="opacity:.85"></p></div>
+ <div><div class="row" id="years"></div><input type="range" id="sl" min="0" max="100" value="0"><div class="row"><button id="play">▶ Play season</button><button id="cin">🎬 Cinematic</button><span style="opacity:.7;font-size:13px;align-self:center">Fires drift toward Delhi ● red = fire detections</span></div><div class="cmpw"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.3)"/><text x="50" y="15" text-anchor="middle" fill="#fff" font-size="9">N</text><text x="91" y="53" text-anchor="middle" fill="#fff" font-size="9">E</text><text x="50" y="94" text-anchor="middle" fill="#fff" font-size="9">S</text><text x="9" y="53" text-anchor="middle" fill="#fff" font-size="9">W</text><g id="arw" style="transform-origin:50px 50px;transition:transform 1s cubic-bezier(.3,1.5,.5,1)"><path d="M50 18L58 50L50 44L42 50Z" fill="#ff3b3b"/><path d="M50 82L58 50L50 56L42 50Z" fill="rgba(255,255,255,.25)"/></g></svg><div><div class="lab">Wind blowing toward</div><b id="cmt" style="font-size:22px"></b><div id="cms" style="font-size:12px;opacity:.7;margin-top:2px"></div></div></div></div>
+</section>
+<section class="kpis">
+ <div class="glass kpi"><div class="lab">Fire detections today</div><div class="v" id="k1">0</div><div class="s">VIIRS, Punjab + Haryana</div></div>
+ <div class="glass kpi"><div class="lab">Wind</div><div class="v" id="k2">0</div><div class="s" id="k2s"></div></div>
+ <div class="glass kpi"><div class="lab">Model forecast (this day)</div><div class="v" id="k3">–</div><div class="s">XGBoost, 2-day-ahead</div></div>
+ <div class="glass kpi"><div class="lab">Fire share of explanation</div><div class="v" id="k4">0%</div><div class="s" id="k4s"></div></div>
+</section>
+<div class="band"><span id="b1"></span><br><span id="b2" style="-webkit-text-stroke-color:rgba(34,211,238,.55)"></span></div>
+<section class="glass" id="insights"><h3>🔎 Auto-generated insights</h3><div class="ins" id="ins"></div></section>
+<section class="grid">
+ <div class="glass wide"><h3>AQI actual vs forecast, with fire counts</h3><div class="cw"><canvas id="c1"></canvas></div></div>
+ <div class="glass"><h3>What drives AQI? (SHAP share by group)</h3><div class="cw"><canvas id="c2"></canvas></div></div>
+ <div class="glass"><h3>Top features (SHAP %)</h3><div class="cw"><canvas id="c3"></canvas></div></div>
+ <div class="glass wide"><h3>Fires yesterday vs AQI in 2 days (season, sampled)</h3><div class="cw"><canvas id="c4"></canvas></div></div>
+</section>
+<section class="glass" id="health"><h3>🩺 Health advisory for the selected day</h3><div class="ins" id="hlt"></div></section>
+<section class="grid" id="analysis">
+ <div class="glass"><h3>📅 Year by year: season AQI vs total fires</h3><div class="cw"><canvas id="c5"></canvas></div></div>
+ <div class="glass"><h3>🫁 Days in each AQI category (Oct 15 – Nov 30)</h3><div class="cw"><canvas id="c6"></canvas></div></div>
+ <div class="glass"><h3>⏱️ How long does smoke take to reach Delhi?</h3><div class="cw"><canvas id="c7"></canvas></div><small>Correlation between fires N days earlier and today's AQI (Oct–Nov).</small></div>
+ <div class="glass"><h3>🧭 Wind direction matters</h3><div class="cw"><canvas id="c8"></canvas></div><small>Average season AQI by wind direction. North-westerlies blow from Punjab/Haryana toward Delhi.</small></div>
+ <div class="glass"><h3>🗺️ Fire corridor: selected day</h3><svg id="map" viewBox="0 0 400 260" style="width:100%;border-radius:14px;background:rgba(0,0,0,.25)"></svg><small>Dots = fire detections in Punjab + Haryana. Dashed lines flow toward Delhi.</small></div>
+<div class="glass"><h3>🏆 10 worst days (click to jump)</h3><div id="lb"></div></div>
+<div class="glass wide"><h3>🧪 Model scorecard (test year 2019)</h3><div class="cw" style="height:190px"><canvas id="c9"></canvas></div><small id="sc"></small></div>
+ <div class="glass wide"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3>🗓️ AQI calendar, Oct 1 – Nov 30 (click any day)</h3><button id="dl">⬇ Download selected year CSV</button></div><div class="cal" id="cal"></div><div class="row" id="lg"></div></div>
+</section>
+<section class="glass sim" id="simulator">
+ <div><h3>🎛️ Policy simulator: what if stubble fires were cut?</h3><div class="lab">Fire reduction</div><div class="big" style="font-size:54px" id="rv">0%</div><input type="range" id="rs" min="0" max="100" value="0"><small>Model-based counterfactual: fire features are scaled down while weather stays the same, then the average Oct 15–Nov 30 AQI is re-predicted.</small></div>
+ <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap"><div class="ring" id="ring"><i id="sa">0</i></div><div><div class="lab">Avg season AQI</div><div class="v" style="font-size:30px;font-weight:800" id="sb">0</div><div id="sd" style="margin-top:6px;font-weight:700"></div></div></div>
+</section>
+<section class="grid" id="learn">
+ <div class="glass"><h3>🌾 Why does stubble burning happen?</h3><ul class="l"><li>Paddy is harvested in October and wheat must be sown soon after, so the window is short.</li><li>Burning is the cheapest and fastest way to clear the straw.</li><li>Combine harvesters leave long stubble that is costly to remove.</li><li>North-westerly winds carry the smoke; cool, still air traps it near the ground.</li></ul></div>
+ <div class="glass"><h3>🛠️ What can reduce it?</h3><ul class="l"><li>Happy Seeder / zero-till sowing straight into the straw.</li><li>Baling straw for biomass power, biogas or packaging.</li><li>Shorter-duration paddy varieties and crop diversification.</li><li>Satellite monitoring (like this project) to target enforcement and support.</li></ul></div>
+</section>
+<footer class="glass"><small><b>Method.</b> Daily Delhi AQI (CPCB), NASA FIRMS VIIRS fire detections in Punjab+Haryana (lags 1–3 days), Open-Meteo wind/weather. XGBoost forecasts AQI 2 days ahead (tested on 2019). SHAP splits the model's explanation across groups. <b>Limitations:</b> SHAP and the simulator describe the <i>model</i>, not proven causation; yesterday's AQI absorbs part of the signal; fires are a proxy for smoke volume, not emissions. Delhi AQI also depends on vehicles, dust, industry and inversion.</small></footer>
+</main>
+<script>
+const D=__DATA__;const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const cats=[[50,'Good','#f4f4f5','Air quality is fine.'],[100,'Satisfactory','#d4d4d8','Minor discomfort for sensitive people.'],[200,'Moderate','#a1a1aa','Discomfort for people with lung or heart disease.'],[300,'Poor','#71717a','Avoid outdoor exercise; masks advised.'],[400,'Very Poor','#ff6b6b','Health alert: stay indoors; schools may need to close.'],[1e9,'Severe','#ff1f3d','Emergency: avoid all outdoor activity.']];
+const cat=a=>cats.find(c=>a<=c[0]);const comp=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
+const years=[...new Set(D.series.map(r=>r[0].slice(0,4)))];let Y=years.includes('2019')?'2019':years[0],rows=[],i=0,timer=null;
+$('#badge').textContent=D.synthetic?'DEMO DATA (synthetic)':'REAL DATA';$('#badge').style.background=D.synthetic?'#dc2626':'#3f3f46';
+document.addEventListener('mousemove',e=>document.querySelectorAll('.glass').forEach(g=>{const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')}));
+function tween(el,to,fmt=v=>Math.round(v)){const f=el._v||0,t0=performance.now();(function s(t){const k=Math.min(1,(t-t0)/450);el.textContent=fmt(f+(to-f)*k);if(k<1)requestAnimationFrame(s);else el._v=to})(t0)}
+/* ---------- 3D scene ---------- */
+let SP=0;
+const R=new THREE.WebGLRenderer({canvas:$('#bg'),alpha:true,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.1,600);
+const P=(la,lo)=>new THREE.Vector3((lo-75.5)*18,0,-(la-30.2)*18),delhi=P(28.61,77.21);
+const grid=new THREE.GridHelper(240,48,0x555555,0x222222);grid.position.y=-.2;grid.material.transparent=true;grid.material.opacity=.45;S.add(grid);
+const pil=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,22,16),new THREE.MeshBasicMaterial({color:0xf5f5f5,transparent:true,opacity:.8}));pil.position.copy(delhi);pil.position.y=11;S.add(pil);
+const ringM=new THREE.Mesh(new THREE.TorusGeometry(4,.18,8,48),new THREE.MeshBasicMaterial({color:0xf5f5f5}));ringM.rotation.x=Math.PI/2;ringM.position.copy(delhi);S.add(ringM);
+function tex(c0,c1){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,c0);r.addColorStop(1,c1);g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+const smog=[0,1].map(k=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex('rgba(255,255,255,.9)','rgba(255,255,255,0)'),transparent:true,depthWrite:false}));s.position.set(delhi.x,10+k*6,delhi.z);S.add(s);return s});
+const MAX=2600,geo=new THREE.BufferGeometry(),pos=new Float32Array(MAX*3),ph=new Float32Array(MAX),si=new Uint16Array(MAX);
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setDrawRange(0,0);
+S.add(new THREE.Points(geo,new THREE.PointsMaterial({size:2.4,map:tex('rgba(255,70,70,1)','rgba(255,0,0,0)'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));
+let src=[],N=0,spd=1;
+const PMN=900,pmG=new THREE.BufferGeometry(),pmP=new Float32Array(PMN*3),pmS=[];let pmN=0;
+for(let k=0;k<PMN;k++)pmS.push([Math.random()*6.28,Math.random()*16,Math.random()*26,.6+Math.random()]);
+pmG.setAttribute('position',new THREE.BufferAttribute(pmP,3));pmG.setDrawRange(0,0);
+const pmM=new THREE.PointsMaterial({size:1.1,transparent:true,opacity:.7,depthWrite:false,map:tex('rgba(255,255,255,1)','rgba(255,255,255,0)')});S.add(new THREE.Points(pmG,pmM));
+(function pl(){const t=performance.now()/1000;for(let k=0;k<pmN;k++){const s=pmS[k];s[2]+=.05*s[3];if(s[2]>26)s[2]=0;pmP[k*3]=delhi.x+Math.cos(s[0]+t*.1)*s[1];pmP[k*3+1]=s[2];pmP[k*3+2]=delhi.z+Math.sin(s[0]+t*.1)*s[1]}pmG.attributes.position.needsUpdate=true;requestAnimationFrame(pl)})();
+function setFires(date,count,ws,aqi){const pts=D.points[date]||[];src=pts.map(p=>P(p[0],p[1]));N=src.length?Math.min(MAX,Math.round(40+count*.9)):0;
+ for(let k=0;k<N;k++){ph[k]=Math.random();si[k]=(Math.random()*src.length)|0}geo.setDrawRange(0,N);spd=.4+ws/20;
+ const c=new THREE.Color(cat(aqi)[2]);smog.forEach((s,k)=>{s.material.color=c;s.material.opacity=Math.min(.8,.15+aqi/650);s.scale.setScalar(30+aqi/6+k*14)})}
+let mx=0,my=0;addEventListener('mousemove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+function rs(){R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+const clk=new THREE.Clock();(function loop(){const dt=clk.getDelta(),t=clk.elapsedTime;
+ for(let k=0;k<N;k++){ph[k]+=dt*spd*.12;if(ph[k]>1){ph[k]-=1;si[k]=(Math.random()*src.length)|0}const s=src[si[k]],u=ph[k];
+  pos[k*3]=s.x+(delhi.x-s.x)*u+Math.sin(k+t)*1.2;pos[k*3+1]=1.5+Math.sin(u*Math.PI)*9+Math.sin(k*3+t*2)*.6;pos[k*3+2]=s.z+(delhi.z-s.z)*u+Math.cos(k+t)*1.2}
+ geo.attributes.position.needsUpdate=true;ringM.scale.setScalar(1+.25*Math.sin(t*3));
+ const a=Math.sin(t*.1)*.5;C.position.set(delhi.x*.4+Math.sin(a)*85*(1-SP*.5)+mx*14,52-26*SP+my*8,Math.cos(a)*85*(1-SP*.45));C.lookAt(8+(delhi.x-8)*SP,0,2+(delhi.z-2)*SP);R.render(S,C);requestAnimationFrame(loop)})();
+/* ---------- charts ---------- */
+Chart.defaults.color='#d4d4d8';Chart.defaults.borderColor='rgba(255,255,255,.08)';
+const cur={id:'cur',afterDraw(c){const m=c.getDatasetMeta(0).data[i];if(!m)return;const g=c.ctx,{top,bottom}=c.chartArea;g.save();g.strokeStyle='#fffb';g.setLineDash([4,4]);g.beginPath();g.moveTo(m.x,top);g.lineTo(m.x,bottom);g.stroke();g.restore()}};
+const c1=new Chart($('#c1'),{data:{labels:[],datasets:[{type:'line',label:'Actual AQI',data:[],borderColor:'#f5f5f5',tension:.3,pointRadius:0,borderWidth:2.5,yAxisID:'y'},{type:'line',label:'Forecast',data:[],borderColor:'#ffffff',borderDash:[6,4],tension:.3,pointRadius:0,borderWidth:2,yAxisID:'y'},{type:'bar',label:'Fire detections',data:[],backgroundColor:'rgba(255,59,59,.5)',yAxisID:'y1'}]},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{title:{display:true,text:'AQI'}},y1:{position:'right',grid:{display:false},title:{display:true,text:'Fires'}}}},plugins:[cur]});
+const gl=Object.keys(D.groups);new Chart($('#c2'),{type:'doughnut',data:{labels:gl,datasets:[{data:gl.map(k=>D.groups[k]),backgroundColor:['#ff3b3b','#f5f5f5','#a1a1aa','#52525b'],borderWidth:0}]},options:{maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom'}}}});
+const topF=Object.entries(D.importance).slice(0,8);new Chart($('#c3'),{type:'bar',data:{labels:topF.map(x=>x[0]),datasets:[{data:topF.map(x=>x[1]),backgroundColor:'#f5f5f5aa',borderRadius:8}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+new Chart($('#c4'),{type:'scatter',data:{datasets:[{data:D.scatter.map(p=>({x:p[0],y:p[1]})),backgroundColor:'rgba(255,59,59,.6)',pointRadius:4}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'Fire detections (previous day)'}},y:{title:{display:true,text:'AQI two days later'}}}}});
+/* ---------- state ---------- */
+function loadYear(y){Y=y;rows=D.series.filter(r=>r[0].startsWith(y));const peak=rows.reduce((b,r,k)=>r[2]>rows[b][2]?k:b,0);$('#sl').max=rows.length-1;
+ c1.data.labels=rows.map(r=>r[0].slice(5));c1.data.datasets[0].data=rows.map(r=>r[1]);c1.data.datasets[1].data=rows.map(r=>r[3]);c1.data.datasets[2].data=rows.map(r=>r[2]);
+ document.querySelectorAll('.yb').forEach(b=>b.classList.toggle('on',b.dataset.y==y));upd(peak)}
+function upd(k){i=k;$('#sl').value=k;const r=rows[k],aqi=r[1]??0,c=cat(aqi);
+ $('#date').textContent=new Date(r[0]).toDateString();$('#aqi').style.color=c[2];tween($('#aqi'),aqi);const ch=$('#chip');ch.textContent=c[1];ch.style.background=c[2]+'33';ch.style.color=c[2];$('#adv').textContent=c[3];
+ tween($('#k1'),r[2]);$('#k2').textContent=Math.round(r[4])+' km/h';$('#k2s').textContent='from '+comp(r[5])+' ('+r[5]+'°)';$('#k3').textContent=r[3]==null?'–':Math.round(r[3]);
+ setFires(r[0],r[2],r[4],aqi);c1.update('none');extra(r,k,aqi)}
+$('#years').innerHTML=years.map(y=>`<span class="yb" data-y="${y}">${y}</span>`).join('');document.querySelectorAll('.yb').forEach(b=>b.onclick=()=>{stop();loadYear(b.dataset.y)});
+$('#sl').oninput=e=>{stop();upd(+e.target.value)};
+function stop(){clearInterval(timer);timer=null;$('#play').textContent='▶ Play season'}
+$('#play').onclick=()=>{if(timer)return stop();$('#play').textContent='⏸ Pause';timer=setInterval(()=>{upd((i+1)%rows.length)},450)};
+$('#k4').textContent=D.groups['Stubble fires']+'%';$('#k4s').textContent='MAE '+D.mae+' AQI pts · R² '+D.r2+' (test: 2019)';
+function sim(){const v=+$('#rs').value/100;let k=0;while(k<3&&v>D.cf[k+1][0])k++;const a=D.cf[k],b=D.cf[k+1],val=a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]),base=D.cf[0][1],drop=base-val;
+ $('#rv').textContent=Math.round(v*100)+'%';$('#sb').textContent=Math.round(val);$('#sa').textContent=Math.round(val);const c=cat(val);$('#ring').style.setProperty('--p',Math.min(100,val/5)+'%');$('#ring').style.background=`conic-gradient(${c[2]} ${Math.min(100,val/5)}%,rgba(255,255,255,.1) 0)`;
+ $('#sd').textContent=drop>0.05?`−${drop.toFixed(1)} AQI (${(drop/base*100).toFixed(1)}%) · ${c[1]}`:'Baseline · '+c[1];$('#sd').style.color=c[2]}
+/* ---------- extra analytics ---------- */
+const inSeason=r=>{const m=+r[0].slice(5,7),d=+r[0].slice(8,10);return(m==10&&d>=15)||m==11};
+const allR=D.series.filter(r=>r[1]!=null),seasonR=allR.filter(inSeason);
+const avg=a=>a.reduce((s,r)=>s+r[1],0)/(a.length||1);
+const ystat=years.map(y=>{const rs=seasonR.filter(r=>r[0].startsWith(y));return{y,mean:Math.round(avg(rs)),fires:D.series.filter(r=>r[0].startsWith(y)).reduce((a,r)=>a+r[2],0),cats:cats.map(c=>rs.filter(r=>cat(r[1])===c).length)}});
+const lc=D.lagc.map(v=>v==null||v!==v?0:v),bestLag=lc.indexOf(Math.max(...lc));
+const worst=allR.reduce((b,r)=>r[1]>b[1]?r:b),peakF=D.series.reduce((b,r)=>r[2]>b[2]?r:b);
+const nwR=seasonR.filter(r=>r[5]>=270),otherR=seasonR.filter(r=>r[5]<270);
+const sev=Math.round(seasonR.filter(r=>r[1]>300).length/years.length);
+$('#ins').innerHTML=[[Math.round(worst[1]),'Worst AQI day: '+worst[0]],[peakF[2],'Most fire detections in one day: '+peakF[0]],[sev+' days','average per season with AQI above 300 (Very Poor / Severe)'],['+'+bestLag+' d','Fire–AQI link is strongest when fires lead AQI by '+bestLag+' day(s), r = '+lc[bestLag].toFixed(2)],[Math.round(avg(nwR))+' vs '+Math.round(avg(otherR)),'avg season AQI on north-westerly vs other wind days'],[D.groups['Stubble fires']+'%','of the model\'s explanation comes from fire features']].map(x=>`<div class="in"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+new Chart($('#c5'),{data:{labels:years,datasets:[{type:'bar',label:'Season avg AQI (Oct 15 – Nov 30)',data:ystat.map(s=>s.mean),backgroundColor:'#f5f5f5aa',borderRadius:8,yAxisID:'y'},{type:'line',label:'Total fire detections',data:ystat.map(s=>s.fires),borderColor:'#ff3b3b',backgroundColor:'#ff3b3b',tension:.3,yAxisID:'y1'}]},options:{maintainAspectRatio:false,scales:{y:{title:{display:true,text:'AQI'}},y1:{position:'right',grid:{display:false}}}}});
+new Chart($('#c6'),{type:'bar',data:{labels:years,datasets:cats.map((c,k)=>({label:c[1],data:ystat.map(s=>s.cats[k]),backgroundColor:c[2]}))},options:{maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,title:{display:true,text:'Days'}}}}});
+new Chart($('#c7'),{type:'bar',data:{labels:lc.map((_,k)=>k?k+'d':'same day'),datasets:[{data:lc,backgroundColor:lc.map((_,k)=>k==bestLag?'#ff3b3b':'#f5f5f5aa'),borderRadius:8}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:'Correlation'}}}}});
+const sec8=['N','NE','E','SE','S','SW','W','NW'];
+new Chart($('#c8'),{type:'radar',data:{labels:sec8,datasets:[{label:'Avg season AQI',data:sec8.map((_,k)=>Math.round(avg(seasonR.filter(r=>Math.round(r[5]/45)%8==k)))),borderColor:'#ffffff',backgroundColor:'#ffffff33'}]},options:{maintainAspectRatio:false,scales:{r:{grid:{color:'rgba(255,255,255,.12)'},angleLines:{color:'rgba(255,255,255,.12)'}}}}});
+new Chart($('#c9'),{type:'bar',data:{labels:['Copy today\'s AQI','Model without fire data','Full model (with fires)'],datasets:[{data:[D.mae_pers,D.mae_nf,D.mae],backgroundColor:['#94a3b8','#a1a1aa','#ff3b3b'],borderRadius:8}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'Test error (MAE, AQI points), lower is better'}}}}});
+const gn=(1-D.mae/D.mae_nf)*100;
+$('#sc').textContent=gn>0?`Adding fire data cuts 2-day forecast error by ${gn.toFixed(1)}% compared with the same model without it.`:`Fire data did not reduce test error here (${gn.toFixed(1)}%), so fires alone do not improve the 2-day forecast.`;
+const calDates=[...new Set(D.series.filter(r=>+r[0].slice(5,7)>=10&&+r[0].slice(5,7)<=11).map(r=>r[0].slice(5)))].sort();
+$('#cal').innerHTML=years.map(y=>`<div class="cr"><b>${y}</b>${calDates.map(d=>{const r=D.series.find(x=>x[0]==y+'-'+d),a=r&&r[1]!=null?r[1]:null;return `<div class="cc" data-y="${y}" data-d="${d}" style="background:${a==null?'rgba(255,255,255,.08)':cat(a)[2]}" title="${y}-${d} | AQI ${a==null?'n/a':Math.round(a)} | fires ${r?r[2]:0}"></div>`}).join('')}</div>`).join('');
+$('#lg').innerHTML=cats.map(c=>`<span style="font-size:12px"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c[2]};margin-right:5px"></i>${c[1]}</span>`).join('');
+$('#cal').onclick=e=>{const c=e.target.closest('.cc');if(!c)return;stop();if(Y!=c.dataset.y)loadYear(c.dataset.y);const k=rows.findIndex(r=>r[0]==c.dataset.y+'-'+c.dataset.d);if(k>=0){upd(k);scrollTo({top:0,behavior:'smooth'})}};
+$('#dl').onclick=()=>{const txt='date,aqi,fires,forecast,wind_kmh,wind_dir\n'+rows.map(r=>r.join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download='delhi_smog_'+Y+'.csv';a.click()};
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('show');io.unobserve(e.target)}}),{threshold:.06});
+document.querySelectorAll('.glass').forEach(g=>{g.classList.add('rv');io.observe(g)});
+/* ---------- v3 graphics ---------- */
+(()=>{const ar=[0,50,100,200,300,400,500];let h='';for(let k=0;k<6;k++){const p=a=>{const q=Math.PI*(1+a/500);return[100+80*Math.cos(q),100+80*Math.sin(q)]},[x1,y1]=p(ar[k]),[x2,y2]=p(ar[k+1]);h+=`<path d="M${x1} ${y1}A80 80 0 0 1 ${x2} ${y2}" stroke="${cats[k][2]}" stroke-width="14" fill="none"/>`}$('#gseg').innerHTML=h})();
+(()=>{const el=$('#ttl'),txt='Delhi Smog Atlas',ch='!<>-_/[]{}=+*^?#';let k=0;const iv=setInterval(()=>{el.textContent=[...txt].map((c,i)=>c==' '?' ':i<k?c:ch[Math.random()*ch.length|0]).join('');if((k+=.5)>txt.length){el.textContent=txt;clearInterval(iv)}},35)})();
+const HA=[['Enjoy outdoor activity','No mask needed','Normal school hours','No special care needed'],['Fine for most people','No mask needed','Normal school hours','Unusually sensitive people limit long exertion'],['Limit long outdoor exercise','Mask optional','Normal, avoid outdoor sports','Lung and heart patients take care'],['Avoid heavy outdoor exercise','N95-type mask advised outdoors','Move sports indoors','Children, elderly and patients stay in'],['Avoid outdoor activity','N95-type mask outdoors','Consider closing or going online','Stay indoors; use an air purifier if available'],['Stay indoors','N95-type mask even for short trips','Schools may need to close','Seek medical help if breathless']];
+const HI=['🌳','😷','🏫','🫁'],HT=['Outdoors','Masks','Schools','Sensitive groups'];
+function spark(el,arr,col){const v=arr.filter(x=>x!=null);if(!v.length)return;let s=el.querySelector('svg.sp');if(!s){s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('class','sp');s.setAttribute('viewBox','0 0 120 30');s.setAttribute('preserveAspectRatio','none');el.appendChild(s)}const m=Math.max(...v,1),pts=v.map((x,k)=>`${k/(v.length-1||1)*120},${28-x/m*26}`).join(' ');s.innerHTML=`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/><circle cx="120" cy="${28-v[v.length-1]/m*26}" r="2.8" fill="${col}"/>`}
+function mapUpd(date,aqi){const pts=D.points[date]||[],X=lo=>(lo-73.8)/3.8*380+10,Y=la=>(32.5-la)/4.1*240+10,dx=X(77.21),dy=Y(28.61);let h='<rect x="10" y="10" width="380" height="240" rx="10" fill="none" stroke="rgba(255,255,255,.12)" stroke-dasharray="3 5"/>';
+ pts.slice(0,60).forEach((p,k)=>{const x=X(p[1]),y=Y(p[0]);if(k%6==0)h+=`<line x1="${x}" y1="${y}" x2="${dx}" y2="${dy}" stroke="#ff3b3b" stroke-opacity=".5" stroke-dasharray="4 6" class="fl"/>`;h+=`<circle cx="${x}" cy="${y}" r="2.6" fill="#ff3b3b" class="pd" style="animation-delay:${(k%10)*.15}s"/>`});
+ h+=`<circle cx="${dx}" cy="${dy}" r="14" fill="${cat(aqi)[2]}" opacity=".3" class="pd"/><circle cx="${dx}" cy="${dy}" r="5" fill="#f5f5f5"/><text x="${dx-10}" y="${dy+22}" fill="#fff" font-size="11" text-anchor="end">Delhi</text><text x="26" y="40" fill="#d4d4d8" font-size="11">Punjab · Haryana</text>`;$('#map').innerHTML=h}
+function extra(r,k,aqi){const c=cat(aqi),to=(r[5]+180)%360;if(Math.abs(aqi-(extra.l||0))>25){const A=$('#aqi');A.classList.remove('gl');void A.offsetWidth;A.classList.add('gl')}extra.l=aqi;
+ $('#nd').style.transform=`rotate(${-90+Math.min(aqi,500)/500*180}deg)`;
+ $('#arw').style.transform=`rotate(${to}deg)`;$('#cmt').textContent=comp(to);$('#cms').textContent=r[5]>=270?'North-westerly: smoke is pushed toward Delhi':'Wind is not pushing smoke toward Delhi';
+ const hz=$('#haze');hz.style.setProperty('--hz',c[2]);hz.style.setProperty('--ho',Math.min(.5,aqi/800));
+ pmN=Math.min(PMN,Math.round(aqi*1.8));pmG.setDrawRange(0,pmN);pmM.color.set(c[2]);
+ const w=rows.slice(Math.max(0,k-20),k+1),ks=$$('.kpi');spark(ks[0],w.map(x=>x[2]),'#ff3b3b');spark(ks[1],w.map(x=>x[4]),'#f5f5f5');spark(ks[2],w.map(x=>x[3]),'#ffffff');
+ $('#hlt').innerHTML=HA[cats.indexOf(c)].map((x,j)=>`<div class="in"><b>${HI[j]}</b><span><strong>${HT[j]}</strong><br>${x}</span></div>`).join('');
+ mapUpd(r[0],aqi);
+ const t=`● AQI ${Math.round(aqi)} · ${c[1].toUpperCase()}   ● FIRES ${r[2]}   ● WIND ${Math.round(r[4])} km/h FROM ${comp(r[5])}   ● FORECAST ${r[3]==null?'-':Math.round(r[3])}   ● ${r[0]}   `;
+ $('#tk').innerHTML=`<span>${t.repeat(3)}</span><span>${t.repeat(3)}</span>`}
+(()=>{const w=[...allR].sort((a,b)=>b[1]-a[1]).slice(0,10),m=w[0][1];$('#lb').innerHTML=w.map((r,k)=>`<div class="lbr" data-d="${r[0]}"><span>${k+1}. ${r[0]}</span><i style="--w:${r[1]/m*100}%;background:${cat(r[1])[2]}"></i><b>${Math.round(r[1])}</b></div>`).join('')})();
+$('#lb').onclick=e=>{const r=e.target.closest('.lbr');if(!r)return;const y=r.dataset.d.slice(0,4);stop();if(Y!=y)loadYear(y);const k=rows.findIndex(x=>x[0]==r.dataset.d);if(k>=0){upd(k);scrollTo({top:0,behavior:'smooth'})}};
+$('#cin').onclick=()=>{const b=document.body;b.classList.toggle('cin');const on=b.classList.contains('cin');if(on&&!timer)$('#play').click();$('#cin').textContent=on?'✕ Exit cinematic':'🎬 Cinematic'};
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='range')return;if(e.key=='ArrowRight'){stop();upd(Math.min(rows.length-1,i+1))}else if(e.key=='ArrowLeft'){stop();upd(Math.max(0,i-1))}else if(e.key==' '&&e.target==document.body){e.preventDefault();$('#play').click()}});
+let gx=0,gy=0,tx=0,ty=0;addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY});(function gl(){gx+=(tx-gx)*.12;gy+=(ty-gy)*.12;$('#glow').style.transform=`translate(${gx-180}px,${gy-180}px)`;requestAnimationFrame(gl)})();
+$$('.kpi,.in').forEach(e=>{e.addEventListener('pointermove',ev=>{const r=e.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;e.style.transform=`perspective(600px) rotateY(${x*10}deg) rotateX(${-y*10}deg) translateY(-3px)`});e.addEventListener('pointerleave',()=>e.style.transform='')});
+/* ---------- v4 scroll animations ---------- */
+$$('.rv').forEach(e=>e.classList.remove('rv','show'));
+const SC=$$('.glass:not(.kpi):not(.hero):not(.ticker):not(.nav)').concat($$('.kpis'));
+SC.forEach(e=>e.classList.add('sc'));
+$$('.sc h3').forEach(h=>{h.innerHTML=h.textContent.split(' ').map((w,k)=>`<span style="--w:${k}">${w}&nbsp;</span>`).join('')});
+const BT='STUBBLE BURNING ✦ DELHI AQI ✦ FORECAST ✦ ';$('#b1').textContent=BT.repeat(5);$('#b2').textContent=BT.repeat(5);
+const DS=[['heroS','Live'],['insights','Insights'],['health','Health'],['analysis','Analysis'],['simulator','Simulator'],['learn','Learn']];
+const dots=document.createElement('nav');dots.id='dots';dots.innerHTML=DS.map(d=>`<a href="#${d[0]}" data-l="${d[1]}"></a>`).join('');document.body.appendChild(dots);
+const ez=v=>v*v*(3-2*v),cl=v=>Math.max(0,Math.min(1,v));let lastY=scrollY,vel=0,tick=false;
+function scrub(){tick=false;const y=scrollY,vh=innerHeight;vel+=(y-lastY-vel)*.2;lastY=y;
+ document.documentElement.style.setProperty('--sk',Math.max(-2.5,Math.min(2.5,vel*.07))+'deg');SP=cl(y/(vh*3));
+ const hr=$('.hero');hr.style.transform=`translateY(${y*.2}px)`;hr.style.opacity=cl(1.15-y/(vh*.85));
+ $('#b1').style.transform=`translateX(${-y*.55}px)`;$('#b2').style.transform=`translateX(${-1700+y*.55}px)`;
+ SC.forEach((el,k)=>{const r=el.getBoundingClientRect(),p=cl((vh-r.top-(k%3)*28)/(vh*.5)),q=cl(r.bottom/(vh*.32)),e=ez(p),l=ez(q);
+  el.style.setProperty('--sy',((1-e)*90-(1-l)*40)+'px');el.style.setProperty('--sr',((1-e)*16-(1-l)*10)+'deg');el.style.setProperty('--ss',(.88+.12*e)*(.94+.06*l));el.style.setProperty('--so',Math.min(e,.25+.75*l));
+  const on=p>.6&&q>.1;if(on!==el._on){el._on=on;el.classList.toggle('pp',on);if(on)$$('canvas',el).forEach(cv=>{const ch=Chart.getChart(cv);if(ch){ch.reset();ch.update()}})}});
+ let ai=0;DS.forEach((d,k)=>{const s=document.getElementById(d[0]);if(s&&s.getBoundingClientRect().top<vh*.45)ai=k});$$('#dots a').forEach((a,k)=>a.classList.toggle('on',k==ai))}
+addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(scrub)}},{passive:true});addEventListener('resize',scrub);scrub();
+/* ---------- v5 theme + transitions ---------- */
+(()=>{const p=$('#ldp'),b=$('#ldi');let n=0;const iv=setInterval(()=>{n=Math.min(100,n+Math.max(1,Math.round((100-n)*.07)));p.textContent=n;b.style.width=n+'%';if(n>=100){clearInterval(iv);setTimeout(()=>$('#ld').classList.add('go'),250);setTimeout(()=>$('#ld').remove(),1600)}},28)})();
+function wipe(x,y,mid,col){const w=$('#wp');w.style.background=col||'#000';w.style.transition='none';w.style.clipPath=`circle(0 at ${x}px ${y}px)`;void w.offsetWidth;w.style.transition='clip-path .55s cubic-bezier(.7,0,.2,1)';w.style.clipPath=`circle(150% at ${x}px ${y}px)`;setTimeout(()=>{mid();w.style.clipPath=`circle(0 at ${x}px ${y}px)`},620)}
+$$('.yb').forEach(b=>b.onclick=e=>{stop();wipe(e.clientX,e.clientY,()=>loadYear(b.dataset.y))});
+const cinOld=$('#cin').onclick;$('#cin').onclick=e=>wipe(e.clientX,e.clientY,()=>cinOld());
+$('#thm').onclick=e=>wipe(e.clientX,e.clientY,()=>document.documentElement.classList.toggle('inv'),'#7f7f7f');
+(()=>{const c=$('#cur');let x=0,y=0,tx=0,ty=0;addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY});(function m(){x+=(tx-x)*.18;y+=(ty-y)*.18;c.style.transform=`translate(${x}px,${y}px)`;requestAnimationFrame(m)})();document.addEventListener('pointerover',e=>c.classList.toggle('h',!!(e.target.closest&&e.target.closest('button,a,input,.yb,.cc,.lbr,.cd'))))})();
+$$('button,.yb').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.3}px,${(e.clientY-r.top-r.height/2)*.4}px)`});b.addEventListener('pointerleave',()=>b.style.transform='')});
+$('#rs').oninput=sim;sim();loadYear(Y);
+scrub();
+</script></body></html>

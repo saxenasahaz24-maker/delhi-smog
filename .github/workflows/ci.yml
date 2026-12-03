@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"        # every Monday 03:00 UTC -> automatic re-training (Continuous Training)
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint + unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (syntax errors / undefined names)
+        run: ruff check . --select E9,F63,F7,F82
+      - name: Unit + integration tests
+        run: pytest -v
+
+  train:
+    name: Train model + quality gate
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Train (logs params/metrics to MLflow)
+        run: python build.py --demo
+      - name: Quality gate (fail if model is bad)
+        run: python scripts/check_metrics.py
+      - name: Upload model, metrics and MLflow runs
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-and-mlruns
+          path: |
+            models/
+            mlruns/
+            dashboard/
+
+  docker:
+    name: Docker build + smoke test
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: delhi-smog:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test (container must train successfully)
+        run: docker run --rm delhi-smog:ci python build.py --demo --no-mlflow

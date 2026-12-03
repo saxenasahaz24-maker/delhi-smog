@@ -1,0 +1,31 @@
+# docker compose up --build
+#   dashboard -> http://localhost:8080/site.html   and   /index.html
+#   MLflow UI -> http://localhost:5000
+services:
+  train:
+    build: .
+    command: python build.py --demo          # change to: python build.py --firms-key YOUR_KEY  for real data
+    volumes:
+      - ./dashboard:/app/dashboard
+      - ./models:/app/models
+      - ./mlruns:/app/mlruns
+      - ./data/raw:/app/data/raw
+
+  dashboard:
+    image: nginx:alpine
+    depends_on:
+      train:
+        condition: service_completed_successfully
+    ports: ["8080:80"]
+    volumes:
+      - ./dashboard:/usr/share/nginx/html:ro
+
+  mlflow:
+    build: .
+    depends_on:
+      train:
+        condition: service_completed_successfully
+    command: mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri file:///app/mlruns
+    ports: ["5000:5000"]
+    volumes:
+      - ./mlruns:/app/mlruns
